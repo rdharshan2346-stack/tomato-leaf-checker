@@ -25,7 +25,7 @@ prepare = T.Compose([T.Resize((224, 224)), T.ToTensor(),
                      T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
 
 st.title("Tomato leaf checker")
-st.caption("Knows tomato leaves only. Trained on close-up photos with plain backgrounds, "
+st.caption("Made for tomato leaves only. Trained on close-up photos with plain backgrounds, "
            "so field photos will be less reliable.")
 
 if not MODEL_FILE.exists():
@@ -40,6 +40,9 @@ if photo:
     with torch.no_grad():
         chances = model(prepare(image).unsqueeze(0)).softmax(1)[0]
     best, index = chances.topk(3)
+    if names[index[0]] == "Not a tomato leaf":   # the 11th answer: refuse to name a disease
+        st.warning("This doesn't look like a tomato leaf. Upload a clear photo of one tomato leaf.")
+        st.stop()
     if best[0] < SURE_ENOUGH:
         st.warning("Not sure about this one. Try a closer, well-lit photo of one leaf.")
     for p, i in zip(best.tolist(), index.tolist()):
