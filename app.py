@@ -11,7 +11,7 @@ SURE_ENOUGH = 0.70   # below this we warn. A starting guess, not a measured valu
 
 
 @st.cache_resource       # load the model once, not on every click
-def load_model():
+def load_model(version):      # a new model file means a new version, so the old copy is not reused
     saved = torch.load(MODEL_FILE, map_location="cpu")
     model = models.mobilenet_v3_small()
     model.classifier[3] = nn.Linear(model.classifier[3].in_features, len(saved["classes"]))
@@ -36,7 +36,7 @@ photo = st.file_uploader("Photo of one tomato leaf", type=["jpg", "jpeg", "png"]
 if photo:
     image = ImageOps.exif_transpose(Image.open(photo)).convert("RGB")  # keep phone photos upright
     st.image(image, width=300)
-    model, names = load_model()
+    model, names = load_model(MODEL_FILE.stat().st_mtime)
     with torch.no_grad():
         chances = model(prepare(image).unsqueeze(0)).softmax(1)[0]
     best, index = chances.topk(3)
